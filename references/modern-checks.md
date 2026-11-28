@@ -2,6 +2,14 @@
 
 These engineering checks complement the chapter rules. Re-check APIs against the audited repository's supported versions. Source IDs refer to sources.md. Severity depends on reachable consequences, not the check name.
 
+## Applying these checks outside Go/controller-runtime
+M-01..M-18 are phrased in controller-runtime vocabulary (RequeueAfter, generation predicates, envtest, SSA field managers) for concreteness, not as language requirements. For Helm, Ansible, Python/Kopf, Java Operator SDK, Rust and other controllers, keep the invariant and translate the probe to that framework's nearest mechanism:
+- Requeue/error-backoff (M-04, M-13): map to the framework's retry versus terminal-error/timed-poll split (Kopf daemons/timers versus `raise`; Ansible `reconcile_period` plus task retries).
+- Event filtering and generation predicates (M-05): verify how the framework diffs updates, and that metadata-only changes (finalizers, deletionTimestamp, and dependency/status updates) still re-trigger reconciliation.
+- Test fidelity (M-17): an in-memory or fake store is not a substitute for a real API-server-backed harness; identify that framework's envtest equivalent or a disposable-cluster E2E.
+- Shared-object writes (M-04, M-06): verify the framework cannot clobber fields it does not own; the SSA field-manager question generalizes to any multi-writer object.
+Do not pass a check because the Go form is present, and do not fail it because that form is absent: judge whether the framework's mechanism satisfies the same invariant, and keep unverifiable runtime claims as unknown.
+
 ## M-01 — Replay-safe reconciliation (S3)
 Applies to every controller. Trace two identical reconciles, replay after restart, partial creation, duplicate events and lost intermediate events. Fail when behavior requires an in-memory previous event or repeats a destructive/chargeable action. Stable identifiers and persisted progress must recover interrupted side effects. No-op reconcile should not cause endless API writes; a custom framework can implement this without Go helpers.
 
@@ -66,7 +74,7 @@ For stateful/external operands verify backup consistency, encryption/access, ret
 For consensus/data systems verify member identity, quorum-aware one-step-at-a-time operations, membership changes, partition handling, stale member removal, version skew and destructive recovery authorization. Do not derive quorum policy from replica count alone or equate Ready Pods with healthy consensus. Control-plane dependency cycles need a recovery path that still works when API access is impaired. Evaluate the actual operand protocol, deployment topology and supported recovery procedures.
 
 ## M-16 — Installation, uninstall and upgrades
-Trace rendered manifests/Helm/OLM/GitOps installation in its supported mode. Test old-to-new upgrades with persisted CRs and data, interrupted rollout, supported rollback or explicit irreversible-step constraints, uninstall retention and orphan cleanup. Validate claimed Kubernetes matrix. OLM CSV/channels/OperatorCondition rules apply only to the OLM implementation actually used; classic OLM concepts are not universal to all versions or distribution systems.
+Trace rendered manifests/Helm/OLM/GitOps installation in its supported mode. Test old-to-new upgrades with persisted CRs and data, interrupted rollout, supported rollback or explicit irreversible-step constraints, uninstall retention and orphan cleanup. Validate claimed Kubernetes matrix. OLM CSV/channels/OperatorCondition rules apply only to the OLM implementation actually used; classic OLM concepts are not universal to all versions or distribution systems. A chart/app or image-tag version differing from the git tag is not distribution drift by itself: read the release workflow — a documented decoupled chart/app lifecycle or release-time version injection is a legitimate pattern, so flag a mismatch only when shipped artifacts are internally inconsistent or the published path cannot deliver them.
 
 ## M-17 — Test fidelity and generated artifacts (S8)
 Separate unit/fake client, real API-server/envtest and disposable-cluster E2E coverage. Fakes do not establish admission/defaulting/resourceVersion behavior; envtest usually lacks controller-manager/kubelet. Inspect generated schema/RBAC drift, golden render tests, retry/restart/deletion paths and negative multitenant cases. Run regeneration in an isolated worktree only after inspecting generators; generated files are evidence of shipped behavior, not evidence of hand-authored implementation quality.

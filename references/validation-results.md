@@ -1,5 +1,15 @@
 # Validation results
 
+## Distribution-drift and cross-framework clarifications (2026-11-29)
+
+Version 1.0.6 clarifies three rules discovered while auditing a mature controller-runtime operator (external-secrets v2.15.0, controller-runtime v0.25.2) without changing the 88 catalog IDs, the helper code, or the report schema:
+
+- B10-06 and M-16 now state that a chart/app or image-tag version differing from the git tag is not distribution drift by itself when the project documents a decoupled chart/app lifecycle or injects the version only at release time. The auditor must read the release workflow before flagging a mismatch; drift means the shipped artifacts are internally inconsistent or the published path cannot deliver them. The prior wording caused a low-severity false positive in a chapter pass that was only removed during cross-chapter synthesis.
+- modern-checks.md gains a short "outside Go/controller-runtime" note mapping the M-check vocabulary (requeue/backoff, generation predicates, envtest, SSA field managers) to Helm/Ansible/Kopf/Java Operator SDK/other equivalents, so Go-flavoured probes are not read as requirements on non-Go controllers.
+- sources.md marks the controller-runtime v0.20.4 pin (S15-S17) explicitly as a worked example, not an audit target, and requires re-verification against the operator's declared dependency version.
+
+Mechanical evidence: `python3 -B -m unittest discover -s scripts -p 'test*.py'` passes (26 tests), `validate_report.py --list-checks` still enumerates 88 unique IDs, `chapter.py plan` still partitions them exactly once, and `git diff --check` is clean. These are documentation-only clarifications; no live cluster, model, or behavioural evaluation was run for this change.
+
 ## SSA and autoscaling audit guidance (2026-11-16)
 
 Version 1.0.5 expands chapter 3's existing M-04/M-06 checks with SSA field ownership, conflict handling, collection topology and HPA scaling contracts. The verification matrix adds interleaved-writer, ownership-transfer and scale/HPA scenarios, including valid forced apply and child-targeted HPA as negative controls. Rules were checked against the Kubernetes sources S18-S20.
