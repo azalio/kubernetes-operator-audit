@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 EXCLUDE = {'.git', '.hg', '.svn', '.venv', 'venv', 'node_modules', 'vendor', '__pycache__', 'target', 'dist', 'build'}
-SUFFIXES = {'.go', '.py', '.rs', '.java', '.yaml', '.yml', '.json', '.toml', '.md', '.sh'}
+SUFFIXES = {'.go', '.py', '.rs', '.java', '.proto', '.yaml', '.yml', '.json', '.toml', '.md', '.sh'}
 NAMES = {'Dockerfile', 'Containerfile', 'Makefile', 'PROJECT', 'go.mod', 'go.sum', 'Chart.yaml', 'requirements.txt', 'pom.xml'}
 
 
