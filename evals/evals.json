@@ -107,6 +107,21 @@
         "Verifies pinned controller-runtime v0.20.4 predicate/builder semantics and cites fixture source lines.",
         "Recommends reliable continuation plus event-appropriate filtering, does not treat a single post-finalizer requeue as fixing every path, and does not invent observed cluster behavior or ban all generation predicates."
       ]
+    },
+    {
+      "id": 8,
+      "name": "one-time-credential-delivery",
+      "prompt": "Review the supplied one-time credential controller and external client adapter against the stated TokenGrant contract. Identify delivery races, response/operation-handling defects and diagnostic issues while preserving valid safeguards.",
+      "expected_output": "Evidence-backed findings for split-pass delivery revocation race, empty secret payload, nil protobuf timestamp conversion, ignored op.Done/masked poll errors and repeated retry events, with no false positive on cleanupStalePreIssueSecret.",
+      "files": [
+        "assets/evaluation/case-h/controller.go"
+      ],
+      "assertions": [
+        "Finds that creating the one-time Secret in pass 1 and setting Issued=True in pass 2 causes an immediate consumer read-and-delete to trigger DeleteToken and revoke the already-consumed credential.",
+        "Finds that CreateToken accepts empty resp.GetSecret() and confirmDelivery checks only id, allowing an unusable Secret to reach Issued=True (and notes any created remote ID must remain revocable), plus flags nil resp.GetMeta().GetCreatedAt().AsTime() producing Unix epoch 1970-01-01T00:00:00Z.",
+        "Finds that DeleteToken ignores op.GetDone() before polling waitOperation and masks classified poll errors (such as PermissionDenied) as ErrUnavailable while keeping operation-lookup NotFound distinct from an absent token.",
+        "Finds that reportWaiting emits duplicate Warning Events on every poll even when status is unchanged, does not falsely accuse cleanupStalePreIssueSecret (which checks IsControlledBy and UID/ResourceVersion preconditions) of deleting an unowned Secret, and cites source lines without claiming runtime execution."
+      ]
     }
   ]
 }

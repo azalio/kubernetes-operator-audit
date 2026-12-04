@@ -1,5 +1,18 @@
 # Validation results
 
+## One-time delivery, external-operation and lint/teardown probes (2026-12-04)
+
+Version 1.0.7 closes blind spots observed when cross-checking a full 11-chapter audit against an independent diff-focused multi-agent review on a Go/controller-runtime v0.21.0 one-time credential operator, without changing the 88 catalog IDs or the report JSON schema:
+
+- **Split-reconcile consumer-interleaving races (`B03-02`, `M-01`, `verification.md`, `SKILL.md`):** trace legitimate consumer or GC actions (such as reading and deleting a write-once `Secret` or TTL-cleaned Job) between creating an artifact in pass 1 and recording delivery/`Issued` in pass 2 so recovery does not revoke an already-consumed credential.
+- **External client & LRO boundary contracts (`B04-02`, `B04-04`, `scripts/inventory.py`, `SKILL.md`):** add `.proto` to `inventory.py` candidate suffixes (with unit test coverage), check empty one-time secrets and `nil` protobuf `.AsTime()` epoch (`1970-01-01T00:00:00Z`) conversions in external client adapters, check inline `done=true` LRO completion before polling, preserve classified poll errors (`PermissionDenied`/`Unauthenticated`), and keep operation-record `NotFound` distinct from resource `NotFound`.
+- **Steady-state Event deduplication (`B03-07`, `M-07`, `verification.md`):** explicitly check for unconditional `Event` emission outside the status-change guard on identical retry/polling passes.
+- **Multi-phase teardown ordering (`M-02`, `M-16`):** verify that platform/component uninstallers do not strip external-cleanup CR finalizers before revoking external credentials or destroying the backing store.
+- **Repository-local contracts, read-only linters, RBAC test assertions, and handoff retention (`SKILL.md`, `M-06`, `M-17`, `B06-01`, `chapter-workflow.md`):** inspect repo-local review standards (`REVIEW.md`, `CONTRIBUTING.md`, `AGENTS.md`, linter configs) as declared contracts, check map-typed `status.conditions` even for single-controller CRDs, run inspected read-only linters on audited packages (covering CI lint/path-filter gaps), audit RBAC unit tests for `resourceNames`/rule-overwrite blind spots, and require explicit disposition of concrete `file:line` defect candidates carried in informational chapter handoffs.
+- **Synthetic evaluation fixture (`Case H`):** added `assets/evaluation/case-h/controller.go`, rubric entry in `references/evaluation-cases.md`, and `id: 8` in `evals/evals.json`, including a negative control (`cleanupStalePreIssueSecret` with `IsControlledBy` and `UID`/`ResourceVersion` preconditions).
+
+Mechanical evidence: `python3 -B -m unittest discover -s scripts -p 'test*.py' -v` passes (26 tests, including `.proto` and `.golangci.yml` inventory coverage), `validate_report.py --list-checks` enumerates 88 unique IDs, `chapter.py plan` partitions all 88 IDs across 11 chapters and `chapter.py context 1..11` emits only owned IDs, `ruff check --isolated scripts`, `pyflakes scripts`, `pyright scripts`, link/JSON integrity checks, and `git diff --check` all pass. No live cluster or new paired multi-model behavioral benchmark was executed for this update.
+
 ## Distribution-drift and cross-framework clarifications (2026-11-29)
 
 Version 1.0.6 clarifies three rules discovered while auditing a mature controller-runtime operator (external-secrets v2.15.0, controller-runtime v0.25.2) without changing the 88 catalog IDs, the helper code, or the report schema:
